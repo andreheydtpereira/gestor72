@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestão Prometeon 7.2</title>
+<style>
+:root{--bg:#071426;--bg2:#04101d;--panel:#0f2238;--panel2:#0b1e32;--line:#1c3b5f;--text:#eef4fb;--muted:#9db3c9;--blue:#3b82f6;--green:#22c55e;--yellow:#f59e0b;--red:#ef4444}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(180deg,var(--bg),var(--bg2));color:var(--text)}
+.app{max-width:1200px;margin:0 auto;padding:14px 14px 70px}.hero h1{margin:8px 0}.hero .sub{color:var(--muted)}
+.card{background:linear-gradient(180deg,#0f2238,#0a1b2c);border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:12px}.title{font-size:20px;font-weight:700;margin:0 0 8px}.hint{font-size:12px;color:var(--muted);margin:0 0 10px}
+.grid2,.grid3,.grid4{display:grid;gap:10px}.grid2{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:repeat(3,1fr)}.grid4{grid-template-columns:repeat(4,1fr)}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px}input,select,textarea,button{font:inherit}input,select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px;color:var(--text)}textarea{min-height:80px}
+button{border:none;border-radius:14px;padding:12px 14px;background:var(--blue);color:#fff;font-weight:700;cursor:pointer}.secondary{background:#1f3654}.danger{background:var(--red)}.success{background:var(--green)}.ghost{background:transparent;border:1px solid var(--line)}.small{padding:8px 10px;font-size:12px;border-radius:10px}.warn{background:var(--yellow);color:#111}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.between{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}.hidden{display:none!important}
+.item{background:#0b1d30;border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:8px}.pill{display:inline-flex;align-items:center;padding:5px 8px;border-radius:999px;border:1px solid var(--line);background:#10263d;font-size:11px;font-weight:700}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.kpi .item{margin-top:0}.bar{width:100%;height:12px;background:#12263d;border-radius:999px;overflow:hidden;margin-top:8px}.fill{height:100%;border-radius:999px}.low{background:var(--red)}.mid{background:var(--yellow)}.ok{background:var(--green)}.over{background:#7c3aed}
+.summary{white-space:pre-wrap}.section-head{cursor:pointer}.section-body.hidden{display:none}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tab{background:#16304b;border:1px solid var(--line);padding:8px 10px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer}.tab.active{background:var(--blue)}.history{font-size:12px;border-top:1px dashed var(--line);margin-top:8px;padding-top:8px}
+@media (max-width:900px){.grid4,.grid3,.kpi{grid-template-columns:1fr 1fr}}@media (max-width:700px){.grid2,.grid3,.grid4,.kpi{grid-template-columns:1fr}}
+</style></head>
+<body><div class="app">
+<div class="hero"><h1>Gestão Prometeon 7.2</h1><div class="sub">Histórico por atividade • editar/excluir estrutura • área/máquina por cadastro • motivo obrigatório em bloqueios</div></div>
+
+<div id="authCard" class="card">
+<div class="title">Acesso</div>
+<div class="grid2"><div><label>Nome</label><input id="authName"></div><div><label>Email</label><input id="authEmail" type="email"></div></div>
+<div class="grid3"><div><label>Senha</label><input id="authPass" type="password"></div><div><label>Perfil</label><select id="authRole"><option value="manutentor">Manutentor</option><option value="gestor_setor">Gestor de setor</option><option value="gestor_global">Gestor global</option></select></div><div><label>Setor do usuário</label><select id="authScopeSetor"><option value="">Selecione</option><option>UPGR</option><option>UPA</option><option>OFICINA CENTRAL</option><option>USINAGEM</option></select></div></div>
+<div id="pinWrap" class="hidden"><label>PIN do gestor</label><input id="managerPin" type="password"></div>
+<div class="row" style="margin-top:10px"><button id="btnRegister">Cadastrar</button><button id="btnLogin" class="secondary">Entrar</button><button id="btnReset" class="ghost">Resetar senha</button></div>
+<div id="authMsg" class="hint" style="margin-top:10px"></div>
+</div>
+
+<div id="shell" class="hidden">
+<div class="card"><div class="between"><div><div class="title" id="welcomeTitle">Painel</div><div class="hint" id="welcomeSub"></div></div><div class="row"><button id="btnExpandAll" class="ghost small">Expandir tudo</button><button id="btnCollapseAll" class="ghost small">Minimizar tudo</button><button id="btnRefresh" class="ghost small">Atualizar</button><button id="btnLogout" class="danger small">Sair</button></div></div><div id="globalSetorWrap" class="row"></div><div class="kpi"><div class="item"><div class="hint">Abertas</div><div id="kpiAbertas" class="title">0</div></div><div class="item"><div class="hint">Em atendimento</div><div id="kpiExec" class="title">0</div></div><div class="item"><div class="hint">Bloqueadas</div><div id="kpiBloq" class="title">0</div></div><div class="item"><div class="hint">Concluídas</div><div id="kpiConc" class="title">0</div></div></div></div>
+
+<div id="managerArea" class="hidden">
+<div class="card"><div class="between section-head" data-target="cfgBody"><div><div class="title">Configurações</div><div class="hint">Tudo abaixo respeita o setor ativo.</div></div><button class="ghost small">Abrir / fechar</button></div><div id="cfgBody" class="section-body">
+<div class="tabs"><button class="tab active" data-cfgtab="estrutura">Estrutura</button><button class="tab" data-cfgtab="usuarios">Usuários</button><button class="tab" data-cfgtab="materiais">Materiais</button></div>
+
+<div id="cfgEstrutura"><div class="item"><div style="font-weight:700">Cadastro de setor / área / máquina</div>
+<div class="grid4"><div><label>Setor ativo</label><input id="cfgScopeSetor" disabled></div><div><label>Setor</label><input id="cfgSetor"></div><div><label>Área</label><input id="cfgArea"></div><div><label>Máquina</label><input id="cfgMaquina"></div></div>
+<div class="row" style="margin-top:10px"><button id="btnSalvarEstrutura">Salvar estrutura</button><button id="btnCancelarEdicaoEstrutura" class="ghost hidden">Cancelar edição</button></div></div><div id="estruturaList"></div></div>
+
+<div id="cfgUsuarios" class="hidden"><div class="item"><div style="font-weight:700">Cadastro / ajuste de usuário</div><div class="grid4"><div><label>Email</label><input id="usrEmail"></div><div><label>Nome</label><input id="usrNome"></div><div><label>Perfil</label><select id="usrRole"><option value="manutentor">Manutentor</option><option value="gestor_setor">Gestor de setor</option><option value="gestor_global">Gestor global</option></select></div><div><label>Setor principal</label><input id="usrSetorPrincipal"></div></div><div class="grid3"><div><label>Carga diária (h)</label><input id="usrCarga" type="number" value="8"></div><div><label>WhatsApp</label><input id="usrPhone"></div><div><label>Escopo do gestor</label><input id="usrScopeSetor"></div></div><div class="row" style="margin-top:10px"><button id="btnSalvarUsuario">Salvar usuário</button></div></div><div id="usersList"></div></div>
+
+<div id="cfgMateriais" class="hidden"><div class="item"><div style="font-weight:700">Cadastro de materiais</div><div class="grid4"><div><label>Código</label><input id="matCodigo"></div><div><label>Descrição</label><input id="matDescricao"></div><div><label>Unidade</label><input id="matUnidade"></div><div><label>Categoria</label><input id="matCategoria"></div></div><div class="row" style="margin-top:10px"><button id="btnSalvarMaterial">Salvar material</button></div></div><div id="materialsList"></div></div>
+</div></div>
+
+<div class="card"><div class="between section-head" data-target="planBody"><div><div class="title">Planejamento</div><div class="hint">Gera o dia somente do setor ativo.</div></div><button class="ghost small">Abrir / fechar</button></div><div id="planBody" class="section-body"><div class="row"><button id="btnGerarDia">Gerar dia com 1 clique</button><button id="btnLimparPlanejamento" class="secondary">Limpar planejamento</button></div></div></div>
+</div>
+
+<div class="card"><div class="between section-head" data-target="novaBody"><div><div class="title">Nova pendência</div><div class="hint">Área e máquina puxadas da estrutura cadastrada.</div></div><button class="ghost small">Abrir / fechar</button></div><div id="novaBody" class="section-body">
+<div class="grid3"><div><label>Setor ativo</label><input id="pScopeSetor" disabled></div><div><label>Setor</label><input id="pSetor" disabled></div><div><label>Área</label><select id="pAreaSel"><option value="">Selecione a área</option></select></div></div>
+<div class="grid3"><div><label>Máquina</label><select id="pMaquinaSel"><option value="">Selecione a máquina</option></select></div><div><label>Título</label><input id="pTitulo"></div><div><label>Criticidade</label><select id="pCrit"><option>Baixa</option><option>Média</option><option>Alta</option><option>Urgente</option></select></div></div>
+<div class="grid3"><div><label>Exclusividade</label><select id="pExclusiva"><option value="false">Qualquer manutentor pode executar</option><option value="true">Só eu executo</option></select></div><div><label>Horas preparação</label><input id="pPrep" type="number" value="0"></div><div><label>Horas execução</label><input id="pExec" type="number" value="1"></div></div>
+<div class="grid2"><div><label>Tipo</label><select id="pTipo"><option>Corretiva</option><option>Preventiva</option><option>Melhoria segurança</option><option>Melhoria qualidade</option><option>Melhoria produção</option></select></div><div><label>Descrição</label><textarea id="pDescricao"></textarea></div></div>
+<div class="row" style="margin-top:10px"><button id="btnSalvarPendencia">Salvar pendência</button></div>
+</div></div>
+
+<div class="card"><div class="between section-head" data-target="manutBody"><div><div class="title">Equipe do setor</div><div class="hint">Carga diária, rotina do dia e histórico de atividade.</div></div><button class="ghost small">Abrir / fechar</button></div><div id="manutBody" class="section-body"><div id="cardsManutentores"></div></div></div>
+
+<div class="card"><div class="between section-head" data-target="pendBody"><div><div class="title">Pendências do setor</div><div class="hint">Tudo filtrado pelo setor ativo.</div></div><button class="ghost small">Abrir / fechar</button></div><div id="pendBody" class="section-body"><div class="grid2"><input id="filtroTexto" placeholder="Buscar título, área, máquina"><select id="filtroStatus"><option value="">Todos status</option><option value="aberta">Aberta</option><option value="em_atendimento">Em atendimento</option><option value="aguardando_material">Aguardando material</option><option value="aguardando_usinagem">Aguardando usinagem</option><option value="aguardando_producao">Aguardando produção</option><option value="nao_concluida">Não concluída</option><option value="concluida">Concluída</option></select></div><div id="pendenciasList"></div></div></div>
+</div></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getFirestore, doc, setDoc, getDoc, collection, addDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp, query, orderBy, writeBatch, arrayUnion } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig={apiKey:"AIzaSyCEq8AFWDsJTlJgyGxDP0lKHlpwk-kgjqM",authDomain:"gestaopendencias-5a5cc.firebaseapp.com",projectId:"gestaopendencias-5a5cc",storageBucket:"gestaopendencias-5a5cc.firebasestorage.app",messagingSenderId:"657893063824",appId:"1:657893063824:web:9c5d960c3cd51011ab6c15"};
+const MANAGER_PIN="1234";
+const AUTHORIZED_MANAGER_EMAILS=["andreheydtpereira@gmail.com","andre@prometeon.com","gestor@prometeon.com","facedeluz@gmail.com"];
+const SETORES=["UPGR","UPA","OFICINA CENTRAL","USINAGEM"];
+const BLOCK_STATUSES=["aguardando_material","aguardando_usinagem","aguardando_producao","nao_concluida"];
+const MOTIVOS=["Faltou tempo","Faltou material","Aguardando usinagem","Produção não liberou","Máquina não pôde parar","Aguardando apoio","Diagnóstico não concluído","Outro"];
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id);
+let currentUser=null,userProfile=null,activeScopeSetor="",users=[],pendencias=[],estrutura=[],materials=[],unsubs=[],editingEstruturaId=null;
+
+function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function authMsg(t,ok=false){$("authMsg").textContent=t;$("authMsg").style.color=ok?"#b6ffd4":"#ffd3d3"}
+function isGestorSetor(){return userProfile?.role==="gestor_setor"} function isGestorGlobal(){return userProfile?.role==="gestor_global"} function isAnyGestor(){return isGestorSetor()||isGestorGlobal()}
+function statusLabel(s){return ({aberta:"Aberta",em_atendimento:"Em atendimento",aguardando_material:"Aguardando material",aguardando_usinagem:"Aguardando usinagem",aguardando_producao:"Aguardando produção",nao_concluida:"Não concluída",concluida:"Concluída"})[s]||s}
+function critScore(c){return ({Urgente:4,Alta:3,"Média":2,Baixa:1})[c]||1}
+function currentScope(){return activeScopeSetor||userProfile?.scopeSetor||userProfile?.setorPrincipal||""}
+function formatHistory(arr){if(!arr||!arr.length)return "Sem histórico.";return arr.slice().reverse().map(h=>`${h.at||"-"} • ${h.userName||"-"} • ${statusLabel(h.status||"-")}${h.reason?` • ${h.reason}`:""}${h.note?` • ${h.note}`:""}`).join("\n")}
+
+$("authRole").onchange=()=>$("pinWrap").classList.toggle("hidden",$("authRole").value==="manutentor");
+$("btnExpandAll").onclick=()=>document.querySelectorAll(".section-body").forEach(x=>x.classList.remove("hidden"));
+$("btnCollapseAll").onclick=()=>document.querySelectorAll(".section-body").forEach(x=>x.classList.add("hidden"));
+$("btnRefresh").onclick=()=>renderAll();$("btnLogout").onclick=async()=>signOut(auth);$("filtroTexto").oninput=()=>renderPendencias();$("filtroStatus").onchange=()=>renderPendencias();
+document.querySelectorAll(".section-head").forEach(h=>h.onclick=()=>$(h.dataset.target).classList.toggle("hidden"));
+document.querySelectorAll("[data-cfgtab]").forEach(btn=>btn.onclick=()=>{document.querySelectorAll("[data-cfgtab]").forEach(b=>b.classList.remove("active"));btn.classList.add("active");$("cfgEstrutura").classList.toggle("hidden",btn.dataset.cfgtab!=="estrutura");$("cfgUsuarios").classList.toggle("hidden",btn.dataset.cfgtab!=="usuarios");$("cfgMateriais").classList.toggle("hidden",btn.dataset.cfgtab!=="materiais")});
+
+$("btnRegister").onclick=async()=>{try{const name=$("authName").value.trim(),email=$("authEmail").value.trim().toLowerCase(),pass=$("authPass").value,role=$("authRole").value,scope=$("authScopeSetor").value.trim();if(!name||!email||pass.length<6)return authMsg("Preencha nome, email e senha com mínimo de 6 caracteres.");if((role==="manutentor"||role==="gestor_setor")&&!scope)return authMsg("Selecione o setor do usuário.");const cred=await createUserWithEmailAndPassword(auth,email,pass);await ensureUserDoc(cred.user,name,role,scope);authMsg("Cadastro concluído.",true)}catch(e){authMsg("Cadastro falhou: "+(e.message||e))}};
+$("btnLogin").onclick=async()=>{try{const email=$("authEmail").value.trim(),pass=$("authPass").value;if(!email||!pass)return authMsg("Informe email e senha.");await signInWithEmailAndPassword(auth,email,pass)}catch(e){authMsg("Login falhou: "+(e.message||e))}};
+$("btnReset").onclick=async()=>{try{const email=$("authEmail").value.trim();if(!email)return authMsg("Informe o email.");await sendPasswordResetEmail(auth,email);authMsg("Email de redefinição enviado.",true)}catch(e){authMsg("Falha ao enviar: "+(e.message||e))}};
+
+async function ensureUserDoc(firebaseUser,name,desiredRole,desiredScope){
+  const ref=doc(db,"users",firebaseUser.uid),snap=await getDoc(ref);if(snap.exists())return snap.data();
+  const email=(firebaseUser.email||"").toLowerCase();let role="manutentor";
+  if(desiredRole!=="manutentor"&&$("managerPin").value===MANAGER_PIN&&AUTHORIZED_MANAGER_EMAILS.includes(email)) role=desiredRole;
+  const payload={uid:firebaseUser.uid,name:name||firebaseUser.email,email:firebaseUser.email||"",role,scopeSetor:role==="gestor_global"?"":desiredScope,setorPrincipal:desiredScope||"",dailyHours:8,phone:"",active:true,createdAt:serverTimestamp()};
+  await setDoc(ref,payload);return payload;
+}
+async function loadUser(uid){const s=await getDoc(doc(db,"users",uid));if(!s.exists())throw new Error("Perfil não encontrado.");return s.data()}
+function clearSubs(){unsubs.forEach(fn=>fn&&fn());unsubs=[]}
+function subscribeAll(){
+  clearSubs();
+  unsubs.push(onSnapshot(query(collection(db,"users"),orderBy("name")),snap=>{users=snap.docs.map(d=>({id:d.id,...d.data()}));renderUsersConfig();renderManutentores();renderPendencias()}));
+  unsubs.push(onSnapshot(query(collection(db,"estrutura"),orderBy("area")),snap=>{estrutura=snap.docs.map(d=>({id:d.id,...d.data()}));renderEstrutura();populateAreaMachineSelectors()}));
+  unsubs.push(onSnapshot(query(collection(db,"materials"),orderBy("code")),snap=>{materials=snap.docs.map(d=>({id:d.id,...d.data()}));renderMaterials()}));
+  unsubs.push(onSnapshot(query(collection(db,"pendencias"),orderBy("createdAt","desc")),snap=>{pendencias=snap.docs.map(d=>({id:d.id,...d.data()}));renderAll()}));
+}
+function scopeAllowed(scope){return isGestorGlobal()?true:scope===currentScope()}
+function visiblePendencias(){return pendencias.filter(p=>scopeAllowed(p.scopeSetor)).filter(p=>{if(isAnyGestor())return true;if(p.createdByUid===currentUser.uid)return true;if(p.responsibleUid===currentUser.uid)return true;if(!p.exclusive)return true;return false})}
+function visibleUsers(){const scope=currentScope();if(isGestorGlobal())return users.filter(u=>(u.setorPrincipal||u.scopeSetor||"")===scope||u.role==="gestor_global");if(isGestorSetor())return users.filter(u=>(u.setorPrincipal||u.scopeSetor||"")===scope);return users.filter(u=>u.uid===currentUser.uid)}
+function setScopeUI(){const scope=currentScope();$("cfgScopeSetor").value=scope;$("pScopeSetor").value=scope;$("pSetor").value=scope;if(isGestorGlobal()){$("globalSetorWrap").innerHTML='<label style="color:var(--muted)">Setor ativo</label><select id="globalScopeSelect" style="max-width:260px">'+SETORES.map(s=>`<option ${s===scope?"selected":""}>${s}</option>`).join("")+'</select>';$("globalScopeSelect").onchange=()=>{activeScopeSetor=$("globalScopeSelect").value;setScopeUI();renderAll()}}else{$("globalSetorWrap").innerHTML=`<span class="pill">Setor ativo: ${esc(scope||"-")}</span>`}}
+function renderKpis(){const list=visiblePendencias(),count=s=>list.filter(p=>p.status===s).length;$("kpiAbertas").textContent=count("aberta");$("kpiExec").textContent=count("em_atendimento");$("kpiBloq").textContent=list.filter(p=>BLOCK_STATUSES.includes(p.status)).length;$("kpiConc").textContent=count("concluida")}
+function renderEstrutura(){
+  if(!isAnyGestor()) return $("estruturaList").innerHTML="";
+  const list=estrutura.filter(x=>x.scopeSetor===currentScope());
+  $("estruturaList").innerHTML=list.length?list.map(e=>`
+    <div class="item">
+      <div class="between">
+        <div>
+          <div style="font-weight:700">${esc(e.scopeSetor)} | ${esc(e.area)} | ${esc(e.machine)}</div>
+          <div class="hint">Setor: ${esc(e.setor)}</div>
+        </div>
+        <div class="row">
+          <button class="ghost small" onclick="window.editEstrutura('${e.id}')">Editar</button>
+          <button class="danger small" onclick="window.deleteEstrutura('${e.id}')">Excluir</button>
+        </div>
+      </div>
+    </div>`).join(""):'<div class="item hint">Sem estrutura cadastrada neste setor.</div>';
+}
+function renderUsersConfig(){if(!isAnyGestor())return $("usersList").innerHTML="";const scope=currentScope();const list=users.filter(u=>isGestorGlobal()?true:((u.setorPrincipal||u.scopeSetor||"")===scope));$("usersList").innerHTML=list.length?list.map(u=>`<div class="item"><div style="font-weight:700">${esc(u.name||"-")}</div><div class="hint">${esc(u.email||"-")} • ${esc(u.role||"-")} • setor principal: ${esc(u.setorPrincipal||"-")} • escopo: ${esc(u.scopeSetor||"-")} • ${Number(u.dailyHours||8)}h • WhatsApp: ${esc(u.phone||"-")}</div></div>`).join(""):'<div class="item hint">Sem usuários visíveis neste setor.</div>'}
+function renderMaterials(){if(!isAnyGestor())return $("materialsList").innerHTML="";$("materialsList").innerHTML=materials.length?materials.map(m=>`<div class="item"><div style="font-weight:700">${esc(m.code)} | ${esc(m.description)}</div><div class="hint">${esc(m.unit)}${m.category?" • "+esc(m.category):""}</div></div>`).join(""):'<div class="item hint">Nenhum material cadastrado.</div>'}
+function waLink(phone,text){const cleaned=String(phone||"").replace(/\D/g,"");if(!cleaned)return"";return `https://wa.me/${cleaned}?text=${encodeURIComponent(text)}`}
+function buildDayText(u){const tasks=visiblePendencias().filter(p=>p.responsibleUid===u.uid&&p.status!=="concluida");let t=`ROTINA DO DIA\nSetor: ${currentScope()}\nManutentor: ${u.name}\nCarga: ${u.dailyHours||8}h\n\n`;if(!tasks.length)return t+"Sem atividades planejadas.";tasks.forEach((x,i)=>{const total=Number((x.prepHours||0)+(x.execHours||0));t+=`${i+1}. ${x.title}\nÁrea: ${x.area||"-"} | Máquina: ${x.machine||"-"}\nTempo: ${total}h | Criticidade: ${x.criticality||"-"}\nStatus atual: ${statusLabel(x.status||"-")}\n\n`});return t.trim()}
+function renderManutentores(){
+  const box=$("cardsManutentores"),list=visibleUsers().filter(u=>u.role==="manutentor"||isAnyGestor());
+  if(!list.length){box.innerHTML='<div class="item hint">Sem manutentores visíveis neste setor.</div>';return}
+  box.innerHTML=list.filter(u=>u.role==="manutentor"||u.uid===currentUser.uid||isAnyGestor()).map(u=>{
+    const tasks=visiblePendencias().filter(p=>p.responsibleUid===u.uid&&p.status!=="concluida"),planned=tasks.reduce((a,b)=>a+Number((b.prepHours||0)+(b.execHours||0)),0),carga=Number(u.dailyHours||8),pct=Math.min(planned/carga*100,100),cls=planned>carga?"over":planned>=carga/2?"ok":"mid",wa=u.phone?`<a href="${waLink(u.phone,buildDayText(u))}" target="_blank"><button class="small secondary">Enviar rotina</button></a>`:"";
+    return `<div class="item"><div class="between"><div><div style="font-weight:700;font-size:18px">${esc(u.name)}</div><div class="hint">Setor principal: ${esc(u.setorPrincipal||"-")} • ${esc(u.email||"-")} • WhatsApp: ${esc(u.phone||"-")}</div></div><span class="pill">${planned.toFixed(2).replace(".00","")}/${carga}h</span></div><div class="bar"><div class="fill ${cls}" style="width:${pct}%"></div></div><div class="row" style="margin-top:8px">${wa}</div>${tasks.length?tasks.map(x=>`<div class="item"><div style="font-weight:700">${esc(x.title)}</div><div class="hint">${esc(x.scopeSetor)} | Área: ${esc(x.area||"-")} | Máquina: ${esc(x.machine||"-")}</div><div class="row"><span class="pill">${statusLabel(x.status)}</span><span class="pill">${Number((x.prepHours||0)+(x.execHours||0)).toFixed(2).replace(".00","")}h</span><span class="pill">${esc(x.criticality||"-")}</span><span class="pill">${esc(x.type||"-")}</span></div><div class="hint">Motivo: ${esc(x.reason||"-")} ${x.note? "• "+esc(x.note):""}</div><div class="row" style="margin-top:8px">${["em_atendimento","aguardando_material","aguardando_usinagem","aguardando_producao","nao_concluida","concluida"].map(s=>`<button class="small ${s==="concluida"?"success":"ghost"}" onclick="window.setPendStatus('${x.id}','${s}')">${statusLabel(s)}</button>`).join("")}</div><div class="history summary">${esc(formatHistory(x.history||[]))}</div></div>`).join(""):'<div class="item hint">Sem atividades planejadas.</div>'}</div>`;
+  }).join("");
+}
+function renderPendencias(){
+  const q=$("filtroTexto").value.trim().toLowerCase(),sf=$("filtroStatus").value,list=visiblePendencias().filter(p=>{const txt=[p.title,p.area,p.machine,p.description,p.createdByName,p.responsibleName].join(" ").toLowerCase();return (!q||txt.includes(q))&&(!sf||p.status===sf)});
+  $("pendenciasList").innerHTML=list.length?list.map(p=>`<div class="item"><div class="between"><div><div style="font-weight:700">${esc(p.title)}</div><div class="hint">${esc(p.scopeSetor)} | Área: ${esc(p.area||"-")} | Máquina: ${esc(p.machine||"-")}</div></div><span class="pill">${statusLabel(p.status)}</span></div><div class="row"><span class="pill">${esc(p.criticality||"-")}</span><span class="pill">${p.exclusive?"Exclusiva":"Compartilhada"}</span><span class="pill">${esc(p.type||"-")}</span><span class="pill">Criada por: ${esc(p.createdByName||"-")}</span><span class="pill">Responsável: ${esc(p.responsibleName||"Não definido")}</span><span class="pill">${Number((p.prepHours||0)+(p.execHours||0)).toFixed(2).replace(".00","")}h</span></div>${p.description?`<div class="hint">${esc(p.description)}</div>`:""}<div class="hint">Motivo atual: ${esc(p.reason||"-")} ${p.note? "• "+esc(p.note):""}</div><div class="row" style="margin-top:8px">${isAnyGestor()?`<select onchange="window.assignResp('${p.id}',this.value)" class="small" style="background:#0b1e32;color:#fff;border:1px solid var(--line);padding:8px;border-radius:10px;max-width:280px"><option value="">Sem responsável</option>${visibleUsers().filter(u=>u.role==="manutentor").map(u=>`<option value="${u.uid}" ${p.responsibleUid===u.uid?"selected":""}>${esc(u.name)}</option>`).join("")}</select>`:""}${["em_atendimento","aguardando_material","aguardando_usinagem","aguardando_producao","nao_concluida","concluida"].map(s=>`<button class="small ${s==="concluida"?"success":"ghost"}" onclick="window.setPendStatus('${p.id}','${s}')">${statusLabel(s)}</button>`).join("")}</div><div class="history summary">${esc(formatHistory(p.history||[]))}</div></div>`).join(""):'<div class="item hint">Nenhuma pendência encontrada neste setor.</div>';
+}
+function renderAll(){setScopeUI();$("managerArea").classList.toggle("hidden",!isAnyGestor());$("welcomeTitle").textContent=`Olá, ${userProfile?.name||""}`;$("welcomeSub").textContent=`${userProfile?.role||"-"} • ${userProfile?.email||"-"} • setor ativo: ${currentScope()||"-"}`;renderKpis();renderEstrutura();renderUsersConfig();renderMaterials();populateAreaMachineSelectors();renderManutentores();renderPendencias()}
+
+function resetEstruturaForm(){editingEstruturaId=null;["cfgSetor","cfgArea","cfgMaquina"].forEach(id=>$(id).value="");$("btnCancelarEdicaoEstrutura").classList.add("hidden");$("btnSalvarEstrutura").textContent="Salvar estrutura";}
+$("btnCancelarEdicaoEstrutura").onclick=resetEstruturaForm;
+
+function populateAreaMachineSelectors(){
+  const scope=currentScope();
+  const list=estrutura.filter(e=>e.scopeSetor===scope);
+  const areas=[...new Set(list.map(e=>e.area).filter(Boolean))].sort();
+  const areaSel=$("pAreaSel"), prevArea=areaSel.value;
+  areaSel.innerHTML='<option value="">Selecione a área</option>'+areas.map(a=>`<option ${a===prevArea?"selected":""}>${esc(a)}</option>`).join("");
+  updateMachinesForArea();
+}
+function updateMachinesForArea(){
+  const scope=currentScope(), area=$("pAreaSel").value;
+  const list=estrutura.filter(e=>e.scopeSetor===scope && e.area===area);
+  $("pMaquinaSel").innerHTML='<option value="">Selecione a máquina</option>'+list.map(e=>`<option>${esc(e.machine)}</option>`).join("");
+}
+$("pAreaSel").onchange=updateMachinesForArea;
+
+$("btnSalvarEstrutura").onclick=async()=>{
+  if(!isAnyGestor()) return;
+  try{
+    const scopeSetor=currentScope(),setor=$("cfgSetor").value.trim()||currentScope(),area=$("cfgArea").value.trim(),machine=$("cfgMaquina").value.trim();
+    if(!scopeSetor||!area||!machine) return alert("Preencha setor ativo, área e máquina.");
+    const dup=estrutura.find(e=>e.scopeSetor===scopeSetor && String(e.area).toLowerCase()===area.toLowerCase() && String(e.machine).toLowerCase()===machine.toLowerCase() && e.id!==editingEstruturaId);
+    if(dup) return alert("Essa máquina já está cadastrada nessa área do setor.");
+    if(editingEstruturaId){await updateDoc(doc(db,"estrutura",editingEstruturaId),{scopeSetor,setor,area,machine,updatedAt:serverTimestamp()});resetEstruturaForm();alert("Estrutura atualizada.");}
+    else{await addDoc(collection(db,"estrutura"),{scopeSetor,setor,area,machine,createdAt:serverTimestamp()});["cfgSetor","cfgArea","cfgMaquina"].forEach(id=>$(id).value="");}
+  }catch(e){alert("Falha ao salvar estrutura: "+(e.message||e))}
+};
+window.editEstrutura=(id)=>{const e=estrutura.find(x=>x.id===id); if(!e) return; editingEstruturaId=id; $("cfgSetor").value=e.setor||""; $("cfgArea").value=e.area||""; $("cfgMaquina").value=e.machine||""; $("btnCancelarEdicaoEstrutura").classList.remove("hidden"); $("btnSalvarEstrutura").textContent="Atualizar estrutura"; window.scrollTo({top:0,behavior:"smooth"});}
+window.deleteEstrutura=async(id)=>{
+  const e=estrutura.find(x=>x.id===id); if(!e) return;
+  const linked=pendencias.some(p=>p.scopeSetor===e.scopeSetor && p.area===e.area && p.machine===e.machine);
+  if(linked) return alert("Não exclua essa máquina pelo app enquanto houver pendência vinculada. Limpe ou altere as pendências primeiro.");
+  if(!confirm(`Excluir ${e.area} | ${e.machine}?`)) return;
+  try{await deleteDoc(doc(db,"estrutura",id));}catch(err){alert("Falha ao excluir: "+(err.message||err))}
+};
+
+$("btnSalvarUsuario").onclick=async()=>{
+  if(!isAnyGestor()) return;
+  try{
+    const email=$("usrEmail").value.trim().toLowerCase(),u=users.find(x=>(x.email||"").toLowerCase()===email);
+    if(!u) return alert("Esse usuário precisa primeiro se cadastrar no app.");
+    const role=$("usrRole").value;
+    await updateDoc(doc(db,"users",u.uid),{name:$("usrNome").value.trim()||u.name,role,setorPrincipal:$("usrSetorPrincipal").value.trim(),dailyHours:Number($("usrCarga").value||8),phone:$("usrPhone").value.trim(),scopeSetor:role==="gestor_global"?"":($("usrScopeSetor").value.trim()||$("usrSetorPrincipal").value.trim())});
+    ["usrEmail","usrNome","usrSetorPrincipal","usrPhone","usrScopeSetor"].forEach(id=>$(id).value="");
+  }catch(e){alert("Falha ao salvar usuário: "+(e.message||e))}
+};
+$("btnSalvarMaterial").onclick=async()=>{
+  if(!isAnyGestor()) return;
+  try{
+    const code=$("matCodigo").value.trim().toUpperCase(),description=$("matDescricao").value.trim(),unit=$("matUnidade").value.trim(),category=$("matCategoria").value.trim();
+    if(!code||!description||!unit) return alert("Preencha código, descrição e unidade.");
+    const dup=materials.find(m=>String(m.code).toUpperCase()===code);
+    if(dup) return alert("Já existe material com esse código.");
+    await addDoc(collection(db,"materials"),{code,description,unit,category,createdAt:serverTimestamp(),createdByUid:currentUser.uid});
+    ["matCodigo","matDescricao","matUnidade","matCategoria"].forEach(id=>$(id).value="");
+  }catch(e){alert("Falha ao salvar material: "+(e.message||e))}
+};
+$("btnSalvarPendencia").onclick=async()=>{
+  try{
+    const scopeSetor=currentScope(),title=$("pTitulo").value.trim(),area=$("pAreaSel").value,machine=$("pMaquinaSel").value;
+    if(!scopeSetor||!title||!area||!machine) return alert("Selecione área, máquina e preencha o título.");
+    const exclusive=$("pExclusiva").value==="true";
+    const firstHist={at:new Date().toLocaleString("pt-BR"),status:"aberta",reason:"",note:"",userUid:currentUser.uid,userName:userProfile.name||currentUser.email||""};
+    await addDoc(collection(db,"pendencias"),{scopeSetor,setor:$("pSetor").value.trim()||scopeSetor,area,machine,title,criticality:$("pCrit").value,description:$("pDescricao").value.trim(),type:$("pTipo").value,prepHours:Number($("pPrep").value||0),execHours:Number($("pExec").value||0),exclusive,createdByUid:currentUser.uid,createdByName:userProfile.name,responsibleUid:exclusive?currentUser.uid:null,responsibleName:exclusive?userProfile.name:"",status:"aberta",reason:"",note:"",materials:[],history:[firstHist],createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+    ["pTitulo","pDescricao"].forEach(id=>$(id).value="");$("pAreaSel").value="";updateMachinesForArea();
+  }catch(e){alert("Falha ao salvar pendência: "+(e.message||e))}
+};
+
+window.setPendStatus=async(id,status)=>{
+  try{
+    const payload={status,updatedAt:serverTimestamp()};
+    let reason="", note="";
+    if(BLOCK_STATUSES.includes(status)){
+      reason=prompt("Escolha o motivo:\n"+MOTIVOS.join(" | "));
+      if(reason===null || !reason.trim()) return alert("Motivo obrigatório para esse status.");
+      let n=prompt("Observação complementar:", "");
+      note=n===null ? "" : n.trim();
+      payload.reason=reason.trim();
+      payload.note=note;
+    }
+    if(status==="concluida"){payload.reason="";payload.note="";}
+    const hist={at:new Date().toLocaleString("pt-BR"),status,reason:payload.reason||"",note:payload.note||"",userUid:currentUser.uid,userName:userProfile?.name||currentUser.email||""};
+    payload.history=arrayUnion(hist);
+    await updateDoc(doc(db,"pendencias",id),payload);
+  }catch(e){alert("Falha ao atualizar status: "+(e.message||e))}
+};
+window.assignResp=async(id,uid)=>{
+  try{
+    const u=users.find(x=>x.uid===uid);
+    await updateDoc(doc(db,"pendencias",id),{responsibleUid:uid||null,responsibleName:u?.name||"",updatedAt:serverTimestamp(),history:arrayUnion({at:new Date().toLocaleString("pt-BR"),status:"atribuicao",reason:"",note:u?.name?`Responsável definido: ${u.name}`:"Responsável removido",userUid:currentUser.uid,userName:userProfile?.name||currentUser.email||""})})
+  }catch(e){alert("Falha ao atribuir responsável: "+(e.message||e))}
+};
+
+$("btnLimparPlanejamento").onclick=async()=>{
+  if(!isAnyGestor()) return;
+  try{
+    const batch=writeBatch(db);
+    visiblePendencias().forEach(p=>{if(["aberta","nao_concluida"].includes(p.status)) batch.update(doc(db,"pendencias",p.id),{responsibleUid:null,responsibleName:"",updatedAt:serverTimestamp()})});
+    await batch.commit();alert("Planejamento do setor limpo.")
+  }catch(e){alert("Falha ao limpar planejamento: "+(e.message||e))}
+};
+$("btnGerarDia").onclick=async()=>{
+  if(!isAnyGestor()) return;
+  try{
+    const scope=currentScope(),techs=visibleUsers().filter(u=>u.role==="manutentor"&&(u.setorPrincipal||"")===scope&&u.active!==false);
+    if(!techs.length) return alert("Cadastre manutentores do setor ativo primeiro.");
+    const batch=writeBatch(db);
+    visiblePendencias().forEach(p=>{if(["aberta","nao_concluida"].includes(p.status)) batch.update(doc(db,"pendencias",p.id),{responsibleUid:null,responsibleName:"",updatedAt:serverTimestamp()})});
+    const queue=visiblePendencias().filter(p=>["aberta","nao_concluida"].includes(p.status)).sort((a,b)=>((b.status==="nao_concluida"?10:0)+critScore(b.criticality))-((a.status==="nao_concluida"?10:0)+critScore(a.criticality)));
+    const used={};techs.forEach(t=>used[t.uid]=0);
+    for(const p of queue){
+      const total=Number((p.prepHours||0)+(p.execHours||0));
+      let best=null,bestScore=-999;
+      techs.forEach(t=>{const rest=Number(t.dailyHours||8)-used[t.uid];if(rest<total)return;let score=rest-total;if(score>bestScore){bestScore=score;best=t}});
+      if(best){used[best.uid]+=total;batch.update(doc(db,"pendencias",p.id),{responsibleUid:best.uid,responsibleName:best.name,updatedAt:serverTimestamp()})}
+    }
+    await batch.commit();alert("Programação do setor gerada.")
+  }catch(e){alert("Falha ao gerar dia: "+(e.message||e))}
+};
+
+onAuthStateChanged(auth,async user=>{
+  try{
+    if(!user){currentUser=null;userProfile=null;clearSubs();$("authCard").classList.remove("hidden");$("shell").classList.add("hidden");return}
+  }catch(e){}
+});
+onAuthStateChanged(auth,async user=>{
+  try{
+    if(!user){currentUser=null;userProfile=null;clearSubs();$("authCard").classList.remove("hidden");$("shell").classList.add("hidden");return}
+    currentUser=user;await ensureUserDoc(user,$("authName").value.trim(),$("authRole").value,$("authScopeSetor").value.trim());userProfile=await loadUser(user.uid);
+    activeScopeSetor=isGestorGlobal()?"UPGR":(userProfile.scopeSetor||userProfile.setorPrincipal||"");
+    $("authCard").classList.add("hidden");$("shell").classList.remove("hidden");subscribeAll()
+  }catch(e){alert("Falha ao carregar perfil: "+(e.message||e))}
+});
+</script></body></html>
